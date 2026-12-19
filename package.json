@@ -47,7 +47,7 @@
     "build:web": "expo export --platform web",
     "serve": "node server.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "tsx scripts/check-simulation.ts && tsx scripts/check-ai-coach.ts && node scripts/check-server.mjs",
+    "check": "tsx scripts/check-simulation.ts && tsx scripts/check-ai-coach.ts && node scripts/check-server.mjs && node scripts/check-vercel-api.mjs",
     "lint": "expo lint"
   },
   "private": true
