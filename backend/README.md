@@ -17,7 +17,11 @@ From the project root, `npm run build:web` then `npm run serve` serves the Expo 
 5. Optional provider, if you are not using xAI: `npx wrangler secret put AI_PROVIDER` and enter `openai` or `anthropic`, then set `AI_API_KEY` the same way.
 6. Copy the `https://moneymaker-coach.<your-subdomain>.workers.dev` URL Wrangler prints.
 
-## Deploy on Vercel (about two minutes)
+## Deploy the website and the coach together
+
+Import the repository root into Vercel. Root `vercel.json` runs `npm run build:web`, publishes `dist`, and serves `/api/health` and `/api/coach` from the root `api/` handlers (they call `coach-core.js`). Set `XAI_API_KEY` on that project. `AI_API_KEY` is the fallback. The provider defaults to xAI and the model defaults to `grok-4.7`. The root README lists every setting. The handlers in this folder stay as they are for an API-only deploy.
+
+## Deploy on Vercel (API only, about two minutes)
 
 1. From this `backend` folder, run `npx vercel` and accept the prompts.
 2. In the Vercel project, open Settings → Environment Variables.

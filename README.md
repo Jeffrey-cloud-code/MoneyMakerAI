@@ -122,3 +122,29 @@ npm run serve
 This builds the Expo web app and serves it with the paper coach on the same origin. Open the address the server prints. On a phone, use that computer's address when both are on the same Wi-Fi.
 
 In **Limits**, leave **Coach URL** blank to use this site. Paste a URL there only when you want a different coach server. The server reads `XAI_API_KEY` (or `AI_API_KEY`) and defaults to xAI. The key stays in the server environment. If it is missing, paper checks use the built-in rules. The banner still says simulation mode, not financial advice, and nothing here places a real order.
+
+## Deploy the site and the coach on Vercel
+
+Import this repository into Vercel. Root `vercel.json` is the project config, so the first deployment builds the Expo web app and the paper coach on one domain.
+
+| Setting | Value |
+| --- | --- |
+| Root directory | Repository root (`.`, not `backend/`) |
+| Framework preset | Other |
+| Build command | `npm run build:web` |
+| Output directory | `dist` |
+| Install command | `npm install` |
+
+`/` serves the site. Client routes such as `/dashboard` and `/onboarding/goal` rewrite to `/index.html`. `/api/health` and `/api/coach` are the root serverless functions in `api/health.js` and `api/coach.js`. Paths under `/api`, `/assets`, and `/_expo`, and any path with a file extension, are left alone so the functions and static files are not replaced by the app shell.
+
+Set these in the Vercel project under Settings → Environment Variables. Do not commit them.
+
+| Name | Required | What it does |
+| --- | --- | --- |
+| `XAI_API_KEY` | For live Grok | xAI key. The coach reads this first. |
+| `AI_API_KEY` | Fallback | Used when `XAI_API_KEY` is empty. Also the key for OpenAI or Anthropic. |
+| `AI_PROVIDER` | No | Defaults to `xai`. |
+| `AI_MODEL` | No | Defaults to `grok-4.7` when the provider is xAI. |
+| `COACH_TOKEN` | No | If set, requests must send `Authorization: Bearer` with the same value. |
+
+Leave **Coach URL** blank after deploy. The site calls its own `/api/coach`. If `XAI_API_KEY` and `AI_API_KEY` are both empty, `/api/coach` returns `fallback: "rules"` and paper checks use the Built-in Rules Coach. The key names are also listed in `backend/.env.example`. Deploying only the `backend/` folder still publishes the API by itself. See `backend/README.md`.
