@@ -22,7 +22,7 @@ function assert(condition: boolean, message: string): void {
 
 function draft(overrides: Partial<PlanDraft> = {}): PlanDraft {
   return {
-    displayName: 'Jeffrey',
+    displayName: 'Alex',
     path: 'build',
     monthlyIncomeGoal: 500,
     timeframe: 'weekly',

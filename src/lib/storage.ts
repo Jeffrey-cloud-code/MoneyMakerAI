@@ -8,7 +8,7 @@ export function defaultState(): AppState {
   return {
     version: 1,
     draft: {
-      displayName: 'Jeffrey',
+      displayName: '',
       path: null,
       monthlyIncomeGoal: 500,
       timeframe: null,

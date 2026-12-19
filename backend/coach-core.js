@@ -8,7 +8,7 @@ export const ALLOWED_SYMBOLS = ['SPY', 'QQQ', 'BND', 'SCHD', 'XLE', 'XLV', 'BIL'
 const PROVIDERS = {
   xai: {
     url: 'https://api.x.ai/v1/chat/completions',
-    model: 'grok-3',
+    model: 'grok-4.7',
     style: 'openai',
   },
   openai: {
@@ -110,6 +110,16 @@ function providerConfig(env) {
   return { ...known, name: PROVIDERS[name] ? name : 'xai', model };
 }
 
+/** xAI reads XAI_API_KEY, then AI_API_KEY. Other providers read AI_API_KEY only. */
+export function resolveModelKey(env) {
+  const provider = providerConfig(env);
+  const shared = String(env.AI_API_KEY ?? '').trim();
+  if (provider.name === 'xai') {
+    return String(env.XAI_API_KEY ?? '').trim() || shared;
+  }
+  return shared;
+}
+
 function explanationFor(proposal) {
   if (proposal.action === 'hold') {
     return `Paper check only: hold. ${proposal.rationale}`;
@@ -118,9 +128,11 @@ function explanationFor(proposal) {
 }
 
 async function callModel(env, payload, fetchImpl) {
-  const key = String(env.AI_API_KEY ?? '').trim();
+  const key = resolveModelKey(env);
   if (!key) {
-    throw new Error('AI_API_KEY is not set on the server.');
+    const error = new Error('No model key is configured.');
+    error.code = 'NO_MODEL_KEY';
+    throw error;
   }
   const provider = providerConfig(env);
   const user = JSON.stringify(payload).slice(0, 12000);
@@ -175,10 +187,17 @@ export async function handleCoach({ method, url, headers, body, env, fetchImpl =
     return { status: 401, headers: headersOut, json: { ok: false, error: 'Unauthorized.' } };
   }
   if (method === 'GET' && (path.endsWith('/health') || path.endsWith('/api/health'))) {
+    const provider = providerConfig(env);
     return {
       status: 200,
       headers: headersOut,
-      json: { ok: true, provider: providerConfig(env).name, paperOnly: true },
+      json: {
+        ok: true,
+        provider: provider.name,
+        model: provider.model,
+        paperOnly: true,
+        keyConfigured: Boolean(resolveModelKey(env)),
+      },
     };
   }
   if (method !== 'POST' || !(path.endsWith('/coach') || path.endsWith('/api/coach'))) {
@@ -186,6 +205,18 @@ export async function handleCoach({ method, url, headers, body, env, fetchImpl =
   }
   if (!body || typeof body !== 'object' || body.paperOnly !== true) {
     return { status: 400, headers: headersOut, json: { ok: false, error: 'A paper-only snapshot is required.' } };
+  }
+  if (!resolveModelKey(env)) {
+    return {
+      status: 503,
+      headers: headersOut,
+      json: {
+        ok: false,
+        fallback: 'rules',
+        paperOnly: true,
+        error: 'No model key is configured. Set XAI_API_KEY, or AI_API_KEY. The app should use the built-in rules coach.',
+      },
+    };
   }
   try {
     const text = await callModel(env, body, fetchImpl);
@@ -198,7 +229,19 @@ export async function handleCoach({ method, url, headers, body, env, fetchImpl =
       headers: headersOut,
       json: { ok: true, proposal, explanation: explanationFor(proposal), paperOnly: true },
     };
-  } catch {
+  } catch (error) {
+    if (error && error.code === 'NO_MODEL_KEY') {
+      return {
+        status: 503,
+        headers: headersOut,
+        json: {
+          ok: false,
+          fallback: 'rules',
+          paperOnly: true,
+          error: 'No model key is configured. Set XAI_API_KEY, or AI_API_KEY. The app should use the built-in rules coach.',
+        },
+      };
+    }
     return { status: 502, headers: headersOut, json: { ok: false, error: 'The model call failed.' } };
   }
 }

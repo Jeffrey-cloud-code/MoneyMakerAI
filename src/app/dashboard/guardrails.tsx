@@ -94,18 +94,18 @@ function Editor({
 }
 
 function CoachConnection() {
-  const { state, setAiBackendUrl, testCoachConnection } = useApp();
+  const { state, setAiBackendUrl, testCoachConnection, coachKeyConfigured } = useApp();
   const [url, setUrl] = useState(state.aiBackendUrl ?? '');
   const [note, setNote] = useState('');
   const effective = resolveBackendUrl(url || state.aiBackendUrl);
-  const label = coachStatusLabel(state.coachMode, effective);
+  const label = coachStatusLabel(state.coachMode, effective, coachKeyConfigured);
 
   return (
     <View style={styles.coach}>
       <Text style={styles.coachTitle}>Coach connection</Text>
       <Text style={styles.coachStatus}>{label}</Text>
       <Text style={styles.coachHelp}>
-        Paste the URL of your coach server. Leave the model key on that server. This phone never asks for it.
+        Leave this blank on the website and paper checks use the coach at this same address. Paste a URL here only to override that. The model key stays on the server. If the coach is not ready, the built-in rules run. This app never asks for the key.
       </Text>
       <TextInput
         value={url}
@@ -122,7 +122,11 @@ function CoachConnection() {
         label="Save coach URL"
         onPress={() => {
           setAiBackendUrl(url);
-          setNote(url.trim() ? 'Coach URL saved on this phone.' : 'Cleared. The built-in rules will run unless a build-time URL is set.');
+          setNote(
+            url.trim()
+              ? 'Coach URL saved on this phone.'
+              : 'Cleared. The website uses the coach on this same address. A phone build uses the built-in rules unless a URL is saved or set at build time.',
+          );
         }}
       />
       <GoldButton

@@ -24,7 +24,7 @@ import {
 import { router } from 'expo-router';
 
 export default function DashboardScreen() {
-  const { simulateNext, togglePause, refreshQuotes } = useApp();
+  const { simulateNext, togglePause, refreshQuotes, coachKeyConfigured } = useApp();
   const [quoteNote, setQuoteNote] = useState('');
   return (
     <RequirePlan>
@@ -68,7 +68,7 @@ export default function DashboardScreen() {
             </Pressable>
             <Text style={styles.kicker}>AI Performance Overview</Text>
             <Text style={styles.coachLabel}>
-              {coachStatusLabel(state.coachMode, resolveBackendUrl(state.aiBackendUrl))}
+              {coachStatusLabel(state.coachMode, resolveBackendUrl(state.aiBackendUrl), coachKeyConfigured)}
             </Text>
             <Text style={styles.quoteLine}>
               {portfolio.quoteSource === 'yahoo'

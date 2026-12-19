@@ -1,16 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, theme } from '@/constants/theme';
-import { freedomLabel, riskLabel, timeframeLabel } from '@/lib/format';
+import { cad, freedomLabel, riskLabel, timeframeLabel } from '@/lib/format';
 import { projectedMonthlyIncome } from '@/lib/simulation';
-import { cad } from '@/lib/format';
 import type { AutomationFreedom, Guardrails, RiskLevel, Timeframe } from '@/lib/types';
 import { GoldSlider } from '@/components/slider';
 
 const RISKS: RiskLevel[] = ['conservative', 'balanced', 'aggressive'];
 const FREEDOMS: AutomationFreedom[] = ['minimal', 'moderate', 'full'];
 const CADENCES: Timeframe[] = ['daily', 'weekly', 'monthly'];
-const LIMIT_STOPS: Array<number | null> = [1, 2, 3, 4, 5, 8, null];
+const LIMIT_STOPS: (number | null)[] = [1, 2, 3, 4, 5, 8, null];
 
 const RISK_COPY: Record<RiskLevel, string> = {
   conservative: 'Calmer paper mix. More bonds, dividends, and cash.',

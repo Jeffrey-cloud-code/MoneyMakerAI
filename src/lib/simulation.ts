@@ -132,7 +132,7 @@ export function simulateSession(input: {
   marketPrices?: boolean;
   /** Write a note when a check finds nothing to trade. Explicit checks only. */
   noteIfIdle?: boolean;
-  /** Jeffrey asked for a check, so ignore the daily/weekly/monthly calendar. */
+  /** An explicit check ignores the daily, weekly, or monthly calendar. */
   forceCheck?: boolean;
   /** Trades already used on this close. The cap includes them. */
   adjustmentsAlready?: number;
@@ -673,7 +673,7 @@ export type PaperTradeResult =
   | { ok: true; portfolio: Portfolio }
   | { ok: false; message: string; portfolio: Portfolio };
 
-/** Jeffrey's own paper buy or sell. It shares the daily adjustment cap with the coach. */
+/** A manual paper buy or sell. It shares the daily adjustment cap with the coach. */
 export function placePaperTrade(
   portfolio: Portfolio,
   sleeveId: SleeveId,

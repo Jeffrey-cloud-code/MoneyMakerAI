@@ -45,13 +45,31 @@ export function normalizeBackendUrl(input: string): string {
   return url;
 }
 
-export function resolveBackendUrl(savedUrl: string | undefined): string {
-  const saved = normalizeBackendUrl(savedUrl ?? '');
-  return saved || backendUrlFromEnv();
+function browserOrigin(): string {
+  const scope = globalThis as typeof globalThis & {
+    window?: { location?: { origin?: string } };
+    document?: unknown;
+  };
+  if (scope.window == null || scope.document == null) return '';
+  const origin = scope.window.location?.origin ?? '';
+  if (!/^https?:\/\//i.test(origin)) return '';
+  return origin;
 }
 
-export function coachStatusLabel(mode: CoachMode | undefined, url: string): string {
-  if (!url || mode === 'rules') return 'Built-in Rules Coach';
+/**
+ * A typed Coach URL wins. Then a build-time URL. On the website, a blank URL
+ * uses this same address so the page and /api/coach stay together.
+ */
+export function resolveBackendUrl(savedUrl: string | undefined): string {
+  const saved = normalizeBackendUrl(savedUrl ?? '');
+  if (saved) return saved;
+  const fromEnv = backendUrlFromEnv();
+  if (fromEnv) return fromEnv;
+  return browserOrigin();
+}
+
+export function coachStatusLabel(mode: CoachMode | undefined, url: string, keyConfigured?: boolean | null): string {
+  if (!url || mode === 'rules' || keyConfigured === false) return 'Built-in Rules Coach';
   return 'Live AI';
 }
 
@@ -221,6 +239,18 @@ export async function requestCoachProposal(
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
+    let fallback = false;
+    try {
+      const errorBody = (await response.json()) as { fallback?: unknown };
+      fallback = errorBody?.fallback === 'rules';
+    } catch {
+      fallback = false;
+    }
+    if (fallback) {
+      const error = new Error('The coach server has no model key yet.');
+      error.name = 'CoachRulesFallback';
+      throw error;
+    }
     throw new Error(`Coach backend answered ${response.status}.`);
   }
   const body: unknown = await response.json();
@@ -235,7 +265,7 @@ export async function testBackendConnection(
   baseUrl: string,
   token: string,
   fetchImpl: FetchLike = fetch,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; keyConfigured?: boolean }> {
   const url = normalizeBackendUrl(baseUrl);
   if (!url) {
     return { ok: false, message: 'Add a coach URL first. This app is using the built-in rules.' };
@@ -248,12 +278,24 @@ export async function testBackendConnection(
     if (!response.ok) {
       return { ok: false, message: `The coach URL answered ${response.status}.` };
     }
-    const body = (await response.json()) as { ok?: boolean; provider?: string };
+    const body = (await response.json()) as { ok?: boolean; provider?: string; keyConfigured?: boolean };
     if (body.ok !== true) {
       return { ok: false, message: 'The coach URL answered, but it is not ready.' };
     }
+    if (body.keyConfigured === false) {
+      return {
+        ok: true,
+        keyConfigured: false,
+        message:
+          'The coach server is up, but no model key is configured yet. Paper checks will use the Built-in Rules Coach until a key is added. No real orders are sent.',
+      };
+    }
     const provider = body.provider ? ` Provider: ${body.provider}.` : '';
-    return { ok: true, message: `Connected.${provider} The model key stays on that server.` };
+    return {
+      ok: true,
+      keyConfigured: body.keyConfigured,
+      message: `Connected.${provider} The model key stays on that server.`,
+    };
   } catch {
     return { ok: false, message: 'Could not reach that coach URL.' };
   }
@@ -276,7 +318,7 @@ function noteDecision(portfolio: Portfolio, title: string, reason: string, kind:
   };
 }
 
-function useRules(portfolio: Portfolio, reason: string): CoachRun {
+function fallbackToRules(portfolio: Portfolio, reason: string): CoachRun {
   const checked = runExplicitCheck(portfolio);
   return {
     mode: 'rules',
@@ -295,7 +337,7 @@ export async function decideCoach(input: {
 }): Promise<CoachRun> {
   const url = normalizeBackendUrl(input.url);
   if (!url) {
-    return useRules(
+    return fallbackToRules(
       input.portfolio,
       'No coach URL is set, so the built-in rules ran this check. No broker order was sent.',
     );
@@ -308,15 +350,18 @@ export async function decideCoach(input: {
       buildCoachPayload(input.portfolio, input.monthlyGoal),
       input.fetchImpl,
     );
-  } catch {
-    return useRules(
+  } catch (error) {
+    const missingKey = error instanceof Error && error.name === 'CoachRulesFallback';
+    return fallbackToRules(
       input.portfolio,
-      'The live coach did not answer, so the built-in rules ran this check. No broker order was sent.',
+      missingKey
+        ? 'No model key is configured on the coach server yet, so the built-in rules ran this check. No broker order was sent.'
+        : 'The live coach did not answer, so the built-in rules ran this check. No broker order was sent.',
     );
   }
   const checked = validateAiProposal(input.portfolio, proposal);
   if (!checked.ok) {
-    return useRules(
+    return fallbackToRules(
       input.portfolio,
       `The live idea was blocked: ${checked.reason} The built-in rules ran instead. No broker order was sent.`,
     );
@@ -340,7 +385,7 @@ export async function decideCoach(input: {
     checked.proposal.amount,
   );
   if (!applied.ok) {
-    return useRules(
+    return fallbackToRules(
       input.portfolio,
       `The live idea was not filled: ${applied.message} The built-in rules ran instead. No broker order was sent.`,
     );

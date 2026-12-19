@@ -5,9 +5,11 @@ import {
   decideCoach,
   normalizeBackendUrl,
   parseCoachResponse,
+  resolveBackendUrl,
+  testBackendConnection,
   validateAiProposal,
 } from '../src/services/aiCoach';
-import { handleCoach, parseModelContent, sanitizeProposal } from '../backend/coach-core.js';
+import { handleCoach, parseModelContent, resolveModelKey, sanitizeProposal } from '../backend/coach-core.js';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -17,7 +19,7 @@ function assert(condition: boolean, message: string): void {
 
 function draft(): PlanDraft {
   return {
-    displayName: 'Jeffrey',
+    displayName: 'Alex',
     path: 'build',
     monthlyIncomeGoal: 500,
     timeframe: 'monthly',
@@ -49,6 +51,34 @@ assert(
 assert(coachStatusLabel(undefined, '') === 'Built-in Rules Coach', 'no URL means the rules coach');
 assert(coachStatusLabel(undefined, 'https://coach.example') === 'Live AI', 'a URL means live AI until a check fails');
 assert(coachStatusLabel('rules', 'https://coach.example') === 'Built-in Rules Coach', 'a failed check falls back to rules');
+assert(
+  coachStatusLabel(undefined, 'https://coach.example', false) === 'Built-in Rules Coach',
+  'a server without a model key keeps the rules label',
+);
+assert(coachStatusLabel(undefined, 'https://coach.example', true) === 'Live AI', 'a configured server is labeled live');
+assert(resolveBackendUrl('') === '', 'without a browser, a blank URL does not invent a host');
+assert(
+  resolveBackendUrl('https://override.example/api/coach') === 'https://override.example',
+  'a typed Coach URL still wins',
+);
+const globalRecord = globalThis as unknown as {
+  window?: { location?: { origin?: string } };
+  document?: object;
+};
+const previousWindow = globalRecord.window;
+const previousDocument = globalRecord.document;
+globalRecord.window = { location: { origin: 'https://app.example' } };
+globalRecord.document = {};
+try {
+  assert(resolveBackendUrl('') === 'https://app.example', 'the website uses this same address when no URL is typed');
+  assert(
+    resolveBackendUrl('https://other.example') === 'https://other.example',
+    'a typed URL overrides the same-origin coach',
+  );
+} finally {
+  globalRecord.window = previousWindow;
+  globalRecord.document = previousDocument;
+}
 
 const parsed = parseCoachResponse({
   proposal: { action: 'buy', symbol: 'qqq', amount: 100, rationale: 'A small paper buy.', confidence: 0.7 },
@@ -151,6 +181,31 @@ assert(
   'the log should say the live coach did not answer',
 );
 
+const missingKey = await decideCoach({
+  url: 'https://coach.example',
+  token: '',
+  portfolio,
+  monthlyGoal: 500,
+  fetchImpl: async () =>
+    new Response(JSON.stringify({ ok: false, fallback: 'rules', paperOnly: true }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+});
+assert(missingKey.mode === 'rules', 'a missing model key falls back to the rules coach');
+assert(
+  missingKey.portfolio.decisions.some((decision) => decision.reason.includes('No model key is configured')),
+  'the log should say the model key is not configured',
+);
+
+const unready = await testBackendConnection('https://coach.example', '', async () => {
+  return new Response(JSON.stringify({ ok: true, provider: 'xai', keyConfigured: false, paperOnly: true }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+});
+assert(unready.ok && unready.keyConfigured === false && unready.message.includes('Built-in Rules Coach'), unready.message);
+
 const live = await decideCoach({
   url: 'https://coach.example',
   token: 'proxy-token',
@@ -190,7 +245,44 @@ const health = await handleCoach({
     throw new Error('health must not call a model');
   },
 });
-assert(health.status === 200 && health.json.provider === 'openai', 'health should name the provider without a model call');
+assert(health.status === 200 && health.json.provider === 'openai' && health.json.keyConfigured === false, 'health should name the provider without a model call');
+assert(health.json.paperOnly === true, 'health stays paper-only');
+
+const xaiHealth = await handleCoach({
+  method: 'GET',
+  url: 'https://coach.example/api/health',
+  headers: {},
+  body: null,
+  env: { XAI_API_KEY: 'xai-key', AI_API_KEY: 'other-key' },
+});
+assert(xaiHealth.json.provider === 'xai' && xaiHealth.json.keyConfigured === true, 'xAI is the default provider when a key is present');
+assert(resolveModelKey({ XAI_API_KEY: 'xai-key', AI_API_KEY: 'other-key' }) === 'xai-key', 'XAI_API_KEY wins for xAI');
+assert(resolveModelKey({ AI_API_KEY: 'fallback-key' }) === 'fallback-key', 'AI_API_KEY is the xAI fallback');
+assert(resolveModelKey({ AI_PROVIDER: 'openai', XAI_API_KEY: 'xai-key', AI_API_KEY: 'openai-key' }) === 'openai-key', 'other providers keep AI_API_KEY');
+
+const noKey = await handleCoach({
+  method: 'POST',
+  url: 'https://coach.example/api/coach',
+  headers: {},
+  body: { paperOnly: true },
+  env: {},
+  fetchImpl: async () => {
+    throw new Error('a missing key must not call a model');
+  },
+});
+assert(noKey.status === 503 && noKey.json.fallback === 'rules' && noKey.json.paperOnly === true, 'a missing key asks the app to use the rules coach');
+
+const notPaper = await handleCoach({
+  method: 'POST',
+  url: 'https://coach.example/api/coach',
+  headers: {},
+  body: { paperOnly: false },
+  env: { XAI_API_KEY: 'xai-key' },
+  fetchImpl: async () => {
+    throw new Error('a non-paper body must not call a model');
+  },
+});
+assert(notPaper.status === 400, 'coach rejects a body that is not paper-only');
 
 const denied = await handleCoach({
   method: 'GET',
@@ -209,6 +301,8 @@ const answered = await handleCoach({
   env: { AI_API_KEY: 'server-key', AI_PROVIDER: 'xai', COACH_TOKEN: 'secret' },
   fetchImpl: async (url: RequestInfo | URL, init?: RequestInit) => {
     assert(String(url).includes('api.x.ai'), 'xAI is the default host');
+    const sent = JSON.parse(String(init?.body));
+    assert(sent.model === 'grok-4.7', 'the default xAI model is grok-4.7');
     const headers = new Headers(init?.headers);
     assert(headers.get('authorization') === 'Bearer server-key', 'the model key stays on the request to the model');
     assert(!String(init?.body).includes('server-key'), 'the model key must not be copied into the prompt');
