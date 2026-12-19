@@ -2,20 +2,26 @@
 
 A small proxy. The phone sends a paper portfolio. This server calls xAI, OpenAI, or Claude and returns one paper-trade idea. The model key stays here. The app still checks the idea against its own guardrails, and it never sends a real order.
 
+The provider defaults to xAI. Set `XAI_API_KEY` in the server environment. `AI_API_KEY` is the fallback, and it is the key used for OpenAI or Anthropic. If neither key is set, `/api/coach` tells the app to use the built-in rules coach.
+
+## Run with the website
+
+From the project root, `npm run build:web` then `npm run serve` serves the Expo web app on `/` and this coach on `/api/health` and `/api/coach`. Leave Coach URL blank in the app and the website calls this same address. The Cloudflare worker and the Vercel handlers in this folder are unchanged.
+
 ## Deploy on Cloudflare (about two minutes)
 
 1. Install the Wrangler CLI if you do not have it: `npm install -g wrangler`
 2. From this `backend` folder, log in: `npx wrangler login`
 3. Deploy: `npx wrangler deploy`
-4. Set the key: `npx wrangler secret put AI_API_KEY` and paste your xAI, OpenAI, or Anthropic key when asked.
-5. Optional provider, if you are not using xAI: `npx wrangler secret put AI_PROVIDER` and enter `openai` or `anthropic`.
+4. Set the key: `npx wrangler secret put XAI_API_KEY` and paste your xAI key when asked. `AI_API_KEY` still works as a fallback.
+5. Optional provider, if you are not using xAI: `npx wrangler secret put AI_PROVIDER` and enter `openai` or `anthropic`, then set `AI_API_KEY` the same way.
 6. Copy the `https://moneymaker-coach.<your-subdomain>.workers.dev` URL Wrangler prints.
 
 ## Deploy on Vercel (about two minutes)
 
 1. From this `backend` folder, run `npx vercel` and accept the prompts.
 2. In the Vercel project, open Settings → Environment Variables.
-3. Add `AI_API_KEY` with your model key. Add `AI_PROVIDER` only if you are not using xAI (`openai` or `anthropic`).
+3. Add `XAI_API_KEY` with your xAI key. `AI_API_KEY` still works as a fallback. Add `AI_PROVIDER` only if you are not using xAI (`openai` or `anthropic`).
 4. Redeploy so the variables are picked up.
 5. Copy the `https://<project>.vercel.app` URL.
 

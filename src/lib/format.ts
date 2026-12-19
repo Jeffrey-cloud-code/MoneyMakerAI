@@ -112,5 +112,5 @@ export function nextWeekday(iso: string): string {
 
 export function displayName(name: string): string {
   const clean = name.replace(/\s+/g, ' ').trim().slice(0, 24);
-  return clean.length > 0 ? clean : 'Jeffrey';
+  return clean.length > 0 ? clean : 'Friend';
 }

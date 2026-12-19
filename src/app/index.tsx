@@ -22,7 +22,7 @@ export default function SplashScreen() {
           <TextInput
             value={state.draft.displayName}
             onChangeText={setName}
-            placeholder="Jeffrey"
+            placeholder="Your name"
             placeholderTextColor={theme.dim}
             style={styles.input}
             maxLength={24}

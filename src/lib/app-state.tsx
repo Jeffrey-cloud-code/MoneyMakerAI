@@ -38,7 +38,9 @@ interface AppApi {
   refreshQuotes: () => Promise<'yahoo' | 'sample'>;
   placeTrade: (sleeveId: SleeveId, side: 'buy' | 'sell', dollars: number) => { ok: boolean; message: string };
   setAiBackendUrl: (url: string) => void;
-  testCoachConnection: (url?: string) => Promise<{ ok: boolean; message: string }>;
+  testCoachConnection: (url?: string) => Promise<{ ok: boolean; message: string; keyConfigured?: boolean }>;
+  /** null until /api/health answers. false means the rules coach is the one that will run. */
+  coachKeyConfigured: boolean | null;
   reset: () => void;
 }
 
@@ -46,6 +48,7 @@ const AppContext = createContext<AppApi | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
+  const [coachProbe, setCoachProbe] = useState<{ url: string; configured: boolean | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +70,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!state) return;
     void saveState(state);
   }, [state]);
+
+  const coachUrl = state ? resolveBackendUrl(state.aiBackendUrl) : '';
+  const coachUrlReady = state != null;
+  const coachKeyConfigured = coachUrl && coachProbe?.url === coachUrl ? coachProbe.configured : null;
+  useEffect(() => {
+    if (!coachUrlReady || !coachUrl) return;
+    let cancelled = false;
+    void testBackendConnection(coachUrl, backendTokenFromEnv()).then((result) => {
+      if (!cancelled) setCoachProbe({ url: coachUrl, configured: result.keyConfigured ?? null });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [coachUrl, coachUrlReady]);
 
   const update = useCallback((change: (current: AppState) => AppState) => {
     setState((current) => (current ? change(current) : current));
@@ -213,8 +230,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           aiBackendUrl: normalizeBackendUrl(url),
           coachMode: undefined,
         })),
+      coachKeyConfigured,
       testCoachConnection: (url) =>
-        testBackendConnection(resolveBackendUrl(url ?? state.aiBackendUrl), backendTokenFromEnv()),
+        testBackendConnection(resolveBackendUrl(url ?? state.aiBackendUrl), backendTokenFromEnv()).then((result) => {
+          if (result.keyConfigured !== undefined) {
+            setCoachProbe({ url: resolveBackendUrl(url ?? state.aiBackendUrl), configured: result.keyConfigured });
+          }
+          return result;
+        }),
       reset: () =>
         update((current) => {
           const fresh = defaultState();
@@ -223,7 +246,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return fresh;
         }),
     };
-  }, [state, update]);
+  }, [coachKeyConfigured, state, update]);
 
   if (!api) {
     return (

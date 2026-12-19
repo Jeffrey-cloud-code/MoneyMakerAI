@@ -65,7 +65,7 @@ A tunnel is slower, but it works when the phone and the computer cannot see each
 
 ## Click through it once
 
-1. On the splash screen, the name field starts as Jeffrey. Change it if you want. Tap **Get Started**.
+1. On the splash screen, the name field starts blank. Type a name if you want. Tap **Get Started**.
 2. Tap **Build Automated Income**.
 3. Set a monthly goal. Read the note under the slider. A goal like $500 a month is far above what the made-up yields produce. The coach will not break its limits to chase that number.
 4. Pick **Weekly**, then **Confirm & Continue**.
@@ -111,3 +111,14 @@ npx expo start --web
 ```
 
 The phone build is the one that matters. The browser preview is the same screens, centered like a phone.
+
+## Open the built site with the coach
+
+```bash
+npm run build:web
+npm run serve
+```
+
+This builds the Expo web app and serves it with the paper coach on the same origin. Open the address the server prints. On a phone, use that computer's address when both are on the same Wi-Fi.
+
+In **Limits**, leave **Coach URL** blank to use this site. Paste a URL there only when you want a different coach server. The server reads `XAI_API_KEY` (or `AI_API_KEY`) and defaults to xAI. The key stays in the server environment. If it is missing, paper checks use the built-in rules. The banner still says simulation mode, not financial advice, and nothing here places a real order.
