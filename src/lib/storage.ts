@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { RECOMMENDED_GUARDRAILS, type AppState } from '@/lib/types';
 
-const STORAGE_KEY = 'moneymaker.v1';
+const STORAGE_KEY = 'ironwell.v1';
+const LEGACY_STORAGE_KEY = 'moneymaker.v1';
 
 export function defaultState(): AppState {
   return {
@@ -40,10 +41,14 @@ function isAppState(value: unknown): value is AppState {
 
 export async function loadState(): Promise<AppState> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const current = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = current ?? (await AsyncStorage.getItem(LEGACY_STORAGE_KEY));
     if (!raw) return defaultState();
     const parsed: unknown = JSON.parse(raw);
     if (!isAppState(parsed)) return defaultState();
+    if (!current) {
+      await AsyncStorage.setItem(STORAGE_KEY, raw);
+    }
     return parsed;
   } catch {
     return defaultState();

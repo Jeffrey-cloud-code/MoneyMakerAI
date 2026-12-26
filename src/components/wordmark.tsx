@@ -15,9 +15,9 @@ export function Wordmark({
   return (
     <View style={[styles.wrap, centered && styles.centered]}>
       <Text style={[styles.mark, large && styles.large]}>
-        MoneyMaker<Text style={styles.ai}> AI</Text>
+        Ironwell<Text style={styles.works}> Works</Text>
       </Text>
-      <Svg width={large ? 168 : 108} height={tealArc ? 16 : 12} viewBox="0 0 168 16">
+      <Svg width={large ? 188 : 128} height={tealArc ? 16 : 12} viewBox="0 0 168 16">
         <Path d="M4 9 C 40 3, 90 3, 164 8" stroke={theme.gold} strokeWidth={1.8} fill="none" strokeLinecap="round" />
         {tealArc ? (
           <Path d="M36 12 C 78 4, 118 4, 148 10" stroke={theme.teal} strokeWidth={1.6} fill="none" strokeLinecap="round" />
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     fontSize: 40,
     lineHeight: 46,
   },
-  ai: {
+  works: {
     color: theme.gold,
   },
 });

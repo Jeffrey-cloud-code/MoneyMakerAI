@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { CopyrightNotice } from '@/components/copyright-notice';
 import { GoldButton } from '@/components/gold-button';
 import { Screen } from '@/components/screen';
 import { Wordmark } from '@/components/wordmark';
@@ -39,6 +40,7 @@ export default function SplashScreen() {
           {ready ? (
             <GoldButton label="Open the dashboard" variant="ghost" onPress={() => router.push('/dashboard')} />
           ) : null}
+          <CopyrightNotice centered />
         </View>
       }
     >

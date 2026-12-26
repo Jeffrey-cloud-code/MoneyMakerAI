@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CopyrightNotice } from '@/components/copyright-notice';
 import { DashboardNav } from '@/components/dashboard-nav';
 import { GoldButton } from '@/components/gold-button';
 import { GuardrailForm } from '@/components/guardrail-form';
@@ -89,6 +90,7 @@ function Editor({
         }}
       />
       <CoachConnection />
+      <CopyrightNotice />
     </Screen>
   );
 }
