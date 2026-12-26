@@ -124,7 +124,7 @@ try {
   const page = await originalFetch(`${base}/`);
   assert.ok(page.status === 200 || page.status === 503, `home status ${page.status}`);
   const html = await page.text();
-  assert.match(html, /MoneyMaker AI|<!doctype html>/i);
+  assert.match(html, /Ironwell Works|<!doctype html>/i);
 
   console.log('server checks passed');
 } finally {

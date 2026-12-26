@@ -74,7 +74,7 @@ try {
     assert.equal(rewriteMatches(pathname), false, `${pathname} must not rewrite to /index.html`);
   }
 
-  const health = await healthGet(request('https://moneymaker.example/api/health'));
+  const health = await healthGet(request('https://ironwell.example/api/health'));
   assert.equal(health.status, 200);
   assert.equal(health.headers.get('access-control-allow-origin'), '*');
   assert.match(health.headers.get('access-control-allow-methods'), /GET/);
@@ -88,7 +88,7 @@ try {
   assert.equal(healthBody.keyConfigured, false);
 
   const preflight = await coachOptions(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'OPTIONS',
       headers: { Origin: 'http://localhost:8081', 'Access-Control-Request-Method': 'POST' },
     }),
@@ -97,11 +97,11 @@ try {
   assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
   assert.equal(await preflight.text(), '');
 
-  const healthPreflight = await healthOptions(request('https://moneymaker.example/api/health', { method: 'OPTIONS' }));
+  const healthPreflight = await healthOptions(request('https://ironwell.example/api/health', { method: 'OPTIONS' }));
   assert.equal(healthPreflight.status, 204);
 
   const invalid = await coachPost(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paperOnly: false }),
@@ -111,7 +111,7 @@ try {
   assert.equal((await invalid.json()).ok, false);
 
   const broken = await coachPost(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{',
@@ -125,7 +125,7 @@ try {
     throw new Error(`model host was called at ${url} with ${init?.method}`);
   };
   const missing = await coachPost(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: 'exp://127.0.0.1' },
       body: JSON.stringify({ paperOnly: true, portfolio: { value: 10000 } }),
@@ -140,7 +140,7 @@ try {
   assert.match(missingBody.error, /built-in rules coach/i);
   assert.equal(modelCalls, 0, 'a missing key must not call xAI');
 
-  const coachGetResponse = await coachGet(request('https://moneymaker.example/api/coach'));
+  const coachGetResponse = await coachGet(request('https://ironwell.example/api/coach'));
   assert.equal(coachGetResponse.status, 404);
   assert.equal(coachGetResponse.headers.get('access-control-allow-origin'), '*');
 
@@ -170,7 +170,7 @@ try {
     );
   };
   const live = await coachPost(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paperOnly: true }),
@@ -185,7 +185,7 @@ try {
   assert.equal(JSON.stringify(liveBody).includes('server-xai-key'), false);
   assert.equal(JSON.stringify(liveBody).includes('should-not-be-sent'), false);
 
-  const configured = await healthGet(request('https://moneymaker.example/api/health'));
+  const configured = await healthGet(request('https://ironwell.example/api/health'));
   const configuredBody = await configured.json();
   assert.equal(configuredBody.provider, 'xai');
   assert.equal(configuredBody.model, 'grok-4.7');
@@ -215,7 +215,7 @@ try {
     );
   };
   const fallback = await coachPost(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paperOnly: true }),
@@ -227,7 +227,7 @@ try {
   assert.equal(JSON.stringify(fallbackBody).includes('fallback-ai-key'), false);
 
   const huge = await coachPost(
-    request('https://moneymaker.example/api/coach', {
+    request('https://ironwell.example/api/coach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Content-Length': String(70 * 1024) },
       body: JSON.stringify({ paperOnly: true }),
@@ -240,7 +240,7 @@ try {
   console.error = () => {
     logged += 1;
   };
-  const brokenRequest = request('https://moneymaker.example/api/coach', {
+  const brokenRequest = request('https://ironwell.example/api/coach', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: '{}',

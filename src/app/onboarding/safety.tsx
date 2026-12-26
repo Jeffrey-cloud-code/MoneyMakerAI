@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { CopyrightNotice } from '@/components/copyright-notice';
 import { GoldButton } from '@/components/gold-button';
 import { Screen } from '@/components/screen';
 import { fonts, theme } from '@/constants/theme';
@@ -37,8 +38,9 @@ export default function SafetyScreen() {
         ))}
       </View>
       <Text style={styles.legal}>
-        In Canada, managing investments for other people needs securities registration. MoneyMaker AI does not do that. It does not connect to a brokerage, it does not place real trades, and it is not financial advice.
+        In Canada, managing investments for other people needs securities registration. Ironwell Works does not do that. It does not connect to a brokerage, it does not place real trades, and it is not financial advice.
       </Text>
+      <CopyrightNotice />
     </Screen>
   );
 }

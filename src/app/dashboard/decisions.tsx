@@ -31,7 +31,7 @@ export default function DecisionsScreen() {
             return;
           }
           try {
-            await Share.share({ message, title: 'MoneyMaker AI paper log' });
+            await Share.share({ message, title: 'Ironwell Works paper log' });
           } catch {
             setExportText(message);
           }

@@ -13,7 +13,7 @@ export default function ConnectScreen() {
   return (
     <Screen
       title="Connect My Accounts"
-      subtitle="There is nothing to connect. MoneyMaker AI does not link to a bank, a broker, or a card."
+      subtitle="There is nothing to connect. Ironwell Works does not link to a bank, a broker, or a card."
       showBack
       footer={
         state.activated ? (

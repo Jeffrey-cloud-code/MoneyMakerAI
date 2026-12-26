@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "MoneyMaker AI",
-    "slug": "moneymaker-ai",
+    "name": "Ironwell Works",
+    "slug": "ironwell-works",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "moneymaker",
+    "scheme": "ironwellworks",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0C0A08",
     "ios": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.moneymaker.sim"
+      "package": "com.ironwellworks.sim"
     },
     "web": {
       "output": "single",

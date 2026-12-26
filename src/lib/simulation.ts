@@ -757,7 +757,7 @@ export function placePaperTrade(
 
 export function decisionsToText(portfolio: Portfolio, name: string): string {
   const lines = [
-    'MoneyMaker AI — paper decision log',
+    'Ironwell Works — paper decision log',
     `Plan for ${name}`,
     'Simulation only. Not financial advice. Not a brokerage record.',
     '',

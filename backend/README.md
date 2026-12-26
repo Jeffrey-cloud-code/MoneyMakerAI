@@ -1,4 +1,4 @@
-# MoneyMaker coach backend
+# Ironwell Works coach backend
 
 A small proxy. The phone sends a paper portfolio. This server calls xAI, OpenAI, or Claude and returns one paper-trade idea. The model key stays here. The app still checks the idea against its own guardrails, and it never sends a real order.
 
@@ -15,7 +15,7 @@ From the project root, `npm run build:web` then `npm run serve` serves the Expo 
 3. Deploy: `npx wrangler deploy`
 4. Set the key: `npx wrangler secret put XAI_API_KEY` and paste your xAI key when asked. `AI_API_KEY` still works as a fallback.
 5. Optional provider, if you are not using xAI: `npx wrangler secret put AI_PROVIDER` and enter `openai` or `anthropic`, then set `AI_API_KEY` the same way.
-6. Copy the `https://moneymaker-coach.<your-subdomain>.workers.dev` URL Wrangler prints.
+6. Copy the `https://ironwell-coach.<your-subdomain>.workers.dev` URL Wrangler prints.
 
 ## Deploy the website and the coach together
 
@@ -31,7 +31,7 @@ Import the repository root into Vercel. Root `vercel.json` runs `npm run build:w
 
 ## Point the phone app at it
 
-1. Open MoneyMaker AI, go to **Limits**, and paste the URL into **Coach URL**. Do not paste the model key. The key stays on Cloudflare or Vercel.
+1. Open Ironwell Works, go to **Limits**, and paste the URL into **Coach URL**. Do not paste the model key. The key stays on Cloudflare or Vercel.
 2. Tap **Test connection**. You should see `Connected` and the provider name.
 3. Tap **Save coach URL**.
 4. On the dashboard, **Run a paper check**. The label says **Live AI** when the server answers, and **Built-in Rules Coach** when it does not.

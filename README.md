@@ -1,6 +1,6 @@
-# MoneyMaker AI
+# Ironwell Works
 
-MoneyMaker AI is a personal money coach you can open on an Android phone with Expo Go. It is a **simulator**. The starting balance is $10,000 of pretend money. There is no bank, no brokerage, and no real trade.
+Ironwell Works is a personal money coach you can open on an Android phone with Expo Go. It is a **simulator**. The starting balance is $10,000 of pretend money. There is no bank, no brokerage, and no real trade.
 
 The screen label says it plainly: **Simulation mode, not financial advice.**
 
@@ -148,3 +148,5 @@ Set these in the Vercel project under Settings → Environment Variables. Do not
 | `COACH_TOKEN` | No | If set, requests must send `Authorization: Bearer` with the same value. |
 
 Leave **Coach URL** blank after deploy. The site calls its own `/api/coach`. If `XAI_API_KEY` and `AI_API_KEY` are both empty, `/api/coach` returns `fallback: "rules"` and paper checks use the Built-in Rules Coach. The key names are also listed in `backend/.env.example`. Deploying only the `backend/` folder still publishes the API by itself. See `backend/README.md`.
+
+© 2026 Ironwell Works. All rights reserved.

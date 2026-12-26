@@ -109,7 +109,7 @@ function sendFile(res, filePath, method) {
 function sendIndex(res, method) {
   const indexPath = join(distDir, 'index.html');
   if (!existsSync(indexPath)) {
-    const body = '<!doctype html><title>MoneyMaker AI</title><p>The web app has not been built yet. From the project root, run npm run build:web, then start this server again.</p>';
+    const body = '<!doctype html><title>Ironwell Works</title><p>The web app has not been built yet. From the project root, run npm run build:web, then start this server again.</p>';
     res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(method === 'HEAD' ? '' : body);
     return;
@@ -176,7 +176,7 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
       const address = server.address();
       const actualPort = address && typeof address === 'object' ? address.port : port;
       const env = coachEnvironment();
-      console.log(`MoneyMaker AI paper coach listening on http://${host}:${actualPort}`);
+      console.log(`Ironwell Works paper coach listening on http://${host}:${actualPort}`);
       console.log('Web app: /');
       console.log('Coach: /api/health and /api/coach');
       console.log(
